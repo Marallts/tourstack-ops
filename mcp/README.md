@@ -25,34 +25,33 @@ appears live for the team.
 Client and people names can be partial ("bicycle" → Bicycle Roma) as long as they're unambiguous.
 There's no tool to delete clients or people on purpose.
 
-## Install (Claude desktop app)
+## Install (for everyone on the team)
 
-1. Clone this repo (or download it) somewhere permanent, e.g. `~/mcp/tourstack-ops`; the MCP lives in its `mcp/` folder.
-2. In Terminal: `cd ~/mcp/tourstack-ops/mcp && npm install` (needs Node 18+).
-3. Claude desktop → Settings → Developer → Edit Config, and add:
+1. Get `TourStack-Ops.mcpb` (shared in the team drive / Slack).
+2. Double-click it. The Claude desktop app opens and shows an **Install** button.
+3. Enter your TourStack Ops email and password. Claude keeps the password in your
+   computer's secure storage, not in a text file.
+4. Make sure the extension is switched on in Claude → Settings → Extensions, then try:
+   "What's overdue in TourStack Ops?"
 
-```json
-{
-  "mcpServers": {
-    "tourstack-ops": {
-      "command": "node",
-      "args": ["/Users/YOU/mcp/tourstack-ops/mcp/server.js"],
-      "env": {
-        "TOURSTACK_EMAIL": "you@tourstack.ai",
-        "TOURSTACK_PASSWORD": "your TourStack Ops password"
-      }
-    }
-  }
-}
+Each person uses their own login, so "me" means them and their edits are labelled with their name.
+To change your password later: Settings → Extensions → TourStack Ops → Configure.
+
+## Rebuilding the .mcpb (only when the code changes)
+
+```bash
+npm i -g @anthropic-ai/mcpb
+cd mcp
+npm ci --omit=dev
+mcpb pack . TourStack-Ops.mcpb
 ```
 
-4. Restart Claude. Try: "What's overdue in TourStack Ops?" or "Log 2h on Bicycle Roma for the GYG listing work".
+Bump `version` in `manifest.json` first, then share the new file; teammates just double-click it again.
 
-The password sits in plain text in that config file on your computer. If that bothers you,
-create a separate login for Claude in the app (e.g. `claude@tourstack.ai`) and claim a
-"Claude" person for it, so its edits are clearly labelled too.
+## Manual install (developers)
 
-Each teammate who wants it uses their own login, so "me" resolves to them.
+Run `npm install` here, then add to Claude's config under `mcpServers`:
+`{"command":"node","args":["/path/to/mcp/server.js"],"env":{"TOURSTACK_EMAIL":"...","TOURSTACK_PASSWORD":"..."}}`
 
 ## Optional env vars
 

@@ -1,0 +1,106 @@
+{
+  "manifest_version": "0.2",
+  "name": "tourstack-ops",
+  "display_name": "TourStack Ops",
+  "version": "1.0.0",
+  "description": "Read and update TourStack Ops tasks, clients and hours from Claude.",
+  "long_description": "Connects Claude to TourStack Ops using your own TourStack Ops login. Claude can see and change exactly what you can in the app, and every change appears live for the team.",
+  "author": {
+    "name": "TourStack"
+  },
+  "homepage": "https://tourstack-ops-web-production.up.railway.app",
+  "server": {
+    "type": "node",
+    "entry_point": "server.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server.js"
+      ],
+      "env": {
+        "TOURSTACK_EMAIL": "${user_config.email}",
+        "TOURSTACK_PASSWORD": "${user_config.password}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "whoami",
+      "description": "Which team member you're signed in as"
+    },
+    {
+      "name": "list_clients",
+      "description": "Clients with weekly budget, hours this week, open and overdue tasks"
+    },
+    {
+      "name": "list_people",
+      "description": "Staff and freelancers"
+    },
+    {
+      "name": "list_tasks",
+      "description": "Find tasks by client, person, status, due date or text"
+    },
+    {
+      "name": "get_task",
+      "description": "One task in full with its time entries"
+    },
+    {
+      "name": "create_task",
+      "description": "Create a task"
+    },
+    {
+      "name": "update_task",
+      "description": "Change a task, its subtasks, notes or links"
+    },
+    {
+      "name": "log_time",
+      "description": "Log hours to a client or task"
+    },
+    {
+      "name": "list_time_entries",
+      "description": "Logged hours with totals by person and client"
+    },
+    {
+      "name": "update_time_entry",
+      "description": "Correct a time entry"
+    },
+    {
+      "name": "add_client",
+      "description": "Add a client"
+    },
+    {
+      "name": "delete_task",
+      "description": "Permanently delete a task (asks for confirmation)"
+    },
+    {
+      "name": "delete_time_entry",
+      "description": "Permanently delete a time entry (asks for confirmation)"
+    }
+  ],
+  "user_config": {
+    "email": {
+      "type": "string",
+      "title": "TourStack Ops email",
+      "description": "The email you sign in to TourStack Ops with",
+      "required": true
+    },
+    "password": {
+      "type": "string",
+      "title": "TourStack Ops password",
+      "description": "Stored securely by Claude on this computer",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  },
+  "license": "MIT"
+}
