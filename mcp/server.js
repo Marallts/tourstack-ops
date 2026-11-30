@@ -139,7 +139,7 @@ server.registerTool("list_clients", {
     contact: c.contact || "",
     staff: c.staff || "",
     notes: c.notes || "",
-    share_page: `${APP_URL}/#share=${c.id}`,
+    share_page: `${APP_URL}/share/${c.id}`,
   }));
 }));
 
@@ -179,8 +179,8 @@ server.registerTool("list_tasks", {
   if (a.due_to) q = q.lte("due", a.due_to);
   if (a.overdue_only) q = q.lt("due", today()).eq("done", false);
   if (a.priority_only) q = q.eq("pri", true);
-  if (a.assignee) q = q.contains("assignees", await resolvePeople([a.assignee]));
   let tasks = check(await q);
+  if (a.assignee) { const who = (await resolvePeople([a.assignee]))[0]; tasks = tasks.filter((t) => (t.assignees || []).includes(who)); }
   if (a.search) { const s = a.search.toLowerCase(); tasks = tasks.filter((t) => (t.text || "").toLowerCase().includes(s) || (t.notes || "").toLowerCase().includes(s)); }
   tasks.sort((x, y) => (y.pri ? 1 : 0) - (x.pri ? 1 : 0) || (x.due || "9999").localeCompare(y.due || "9999"));
   const ids = tasks.map((t) => t.id);

@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "tourstack-ops",
   "display_name": "TourStack Ops",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Read and update TourStack Ops tasks, clients and hours from Claude.",
   "long_description": "Connects Claude to TourStack Ops using your own TourStack Ops login. Claude can see and change exactly what you can in the app, and every change appears live for the team.",
   "author": {
