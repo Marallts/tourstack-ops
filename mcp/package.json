@@ -1,6 +1,6 @@
 {
   "name": "tourstack-ops-mcp",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "MCP server for TourStack Ops: tasks, clients, people and time tracking",
   "type": "module",
   "main": "server.js",

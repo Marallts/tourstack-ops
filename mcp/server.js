@@ -96,27 +96,39 @@ const fail = (e) => ({ isError: true, content: [{ type: "text", text: String(e?.
 const tool = (fn) => async (args) => {
   try { await ensureAuth(); return ok(await fn(args || {})); } catch (e) { return fail(e); }
 };
-// Older databases may lack tasks.notes / tasks.subtasks; retry without them like the app does.
+// tasks.notes and tasks.subtasks are newer columns. If the database doesn't have them,
+// say so clearly instead of silently dropping what the user asked to save.
+const VERSION = "1.0.2";
 const MISSING_EXTRAS = /'?(notes|subtasks)'? column|column .*(notes|subtasks)/i;
+const SCHEMA_FIX_SQL = "alter table public.tasks add column if not exists notes text not null default '', add column if not exists subtasks jsonb not null default '[]'::jsonb;";
 async function writeTask(payload, id) {
-  const run = (p) => id ? sb.from("tasks").update(p).eq("id", id).select().single() : sb.from("tasks").insert(p).select().single();
-  let res = await run(payload);
+  const res = id
+    ? await sb.from("tasks").update(payload).eq("id", id).select()
+    : await sb.from("tasks").insert(payload).select();
   if (res.error && MISSING_EXTRAS.test(res.error.message || "")) {
-    const { notes, subtasks, ...rest } = payload;
-    res = await run(rest);
+    throw new Error("The TourStack Ops database is missing the tasks.notes and/or tasks.subtasks column, so notes and subtasks can't be saved (nothing was changed). " +
+      "Fix: run this once in the Supabase SQL editor: " + SCHEMA_FIX_SQL);
   }
-  return check(res);
+  const rows = check(res);
+  if (!rows || !rows.length) throw new Error(id ? "No task was updated: it doesn't exist, or this login isn't allowed to edit it." : "The task wasn't created (no row came back).");
+  return rows[0];
+}
+async function schemaCheck() {
+  const { error } = await sb.from("tasks").select("id,notes,subtasks").limit(1);
+  if (!error) return "ok: tasks.notes and tasks.subtasks exist";
+  if (MISSING_EXTRAS.test(error.message || "")) return "MISSING COLUMNS (" + error.message + "). Run in Supabase SQL editor: " + SCHEMA_FIX_SQL;
+  return "couldn't check: " + error.message;
 }
 
 /* ---------- server ---------- */
-const server = new McpServer({ name: "tourstack-ops", version: "1.0.0" });
+const server = new McpServer({ name: "tourstack-ops", version: VERSION });
 
 server.registerTool("whoami", {
   title: "Who am I",
-  description: "Shows which TourStack Ops team member this connection is signed in as, plus today's date.",
+  description: "Shows which TourStack Ops team member this connection is signed in as, today's date, the extension version, and whether the database supports notes and subtasks.",
   inputSchema: {},
   annotations: { readOnlyHint: true },
-}, tool(async () => ({ signed_in_as: me?.name || "(account not yet linked to a team member in the app)", email: EMAIL, today: today(), app: APP_URL })));
+}, tool(async () => ({ signed_in_as: me?.name || "(account not yet linked to a team member in the app)", email: EMAIL, today: today(), app: APP_URL, mcp_version: VERSION, database_check: await schemaCheck() })));
 
 server.registerTool("list_clients", {
   title: "List clients",
@@ -346,7 +358,9 @@ server.registerTool("update_time_entry", {
   if (a.client) p.client_id = (await resolveClient(a.client)).id;
   if (a.text !== undefined) p.text = a.text;
   if (!Object.keys(p).length) return "Nothing to change.";
-  return { updated: check(await sb.from("time_entries").update(p).eq("id", a.id).select().single()) };
+  const rows = check(await sb.from("time_entries").update(p).eq("id", a.id).select());
+  if (!rows.length) throw new Error("No time entry was updated: it doesn't exist, or this login isn't allowed to edit it.");
+  return { updated: rows[0] };
 }));
 
 server.registerTool("add_client", {
