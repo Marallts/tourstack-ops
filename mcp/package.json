@@ -1,0 +1,21 @@
+{
+  "name": "tourstack-ops-mcp",
+  "version": "1.0.2",
+  "description": "MCP server for TourStack Ops: tasks, clients, people and time tracking",
+  "type": "module",
+  "main": "server.js",
+  "bin": {
+    "tourstack-ops-mcp": "server.js"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "zod": "^3.25.0"
+  }
+}
