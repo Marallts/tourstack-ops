@@ -858,11 +858,29 @@ function showResetScreen(){
   $("#loadingScreen").hidden=true; $("#authScreen").hidden=true; $("#claimScreen").hidden=true; $("#app").hidden=true;
   $("#resetScreen").hidden=false;
 }
+// The profile linked to this login. If a login ever has more than one, the oldest (original) one wins.
+async function findMyProfile(uid){
+  let error = null;
+  for(let i=0; i<3; i++){
+    if(i) await new Promise(r=>setTimeout(r, 600*i));
+    const res = await sb.from("people").select("*").eq("auth_user_id",uid).order("created_at").limit(1);
+    error = res.error;
+    if(!error) return {mine:(res.data||[])[0]||null, error:null};
+  }
+  return {mine:null, error};
+}
+function showProfileError(session){
+  const el=$("#loadingScreen"), before=el.innerHTML;
+  el.innerHTML = `<div class="authcard"><p class="claimlede">We couldn't load your profile. Check your connection and try again.</p><button type="button" class="claimbtn" id="profileRetry">Try again</button></div>`;
+  $("#profileRetry").onclick=()=>{ el.innerHTML=before; afterSignIn(session); };
+}
 async function afterSignIn(session){
   $("#loadingScreen").hidden=false; $("#authScreen").hidden=true; $("#claimScreen").hidden=true; $("#app").hidden=true;
-  const {data:mine} = await sb.from("people").select("*").eq("auth_user_id",session.user.id).maybeSingle();
+  const {mine, error} = await findMyProfile(session.user.id);
   if(mine){ ME=mine; await bootApp(); return; }
-  const {data:unclaimed} = await sb.from("people").select("*").is("auth_user_id",null);
+  const {data:unclaimed, error:e2} = error ? {} : await sb.from("people").select("*").is("auth_user_id",null);
+  // a failed lookup is not the same as "no profile": never offer "add me" here, or people end up with duplicates
+  if(error || e2){ showProfileError(session); return; }
   renderClaimScreen(unclaimed||[], session.user.id);
   $("#loadingScreen").hidden=true; $("#claimScreen").hidden=false;
 }
@@ -1532,6 +1550,10 @@ $("#authForm").onsubmit=async e=>{ e.preventDefault(); const d=new FormData(e.ta
 };
 $("#claimNewForm").onsubmit=async e=>{ e.preventDefault(); const d=new FormData(e.target); const name=d.get("name").trim(); if(!name) return;
   const {data:{session}} = await sb.auth.getSession();
+  // already linked to a profile (e.g. added in another tab)? open that one instead of adding a second
+  const {mine, error:findError} = await findMyProfile(session.user.id);
+  if(findError) return toast("Error: "+findError.message);
+  if(mine){ ME=mine; await bootApp(); return; }
   const {data,error} = await sb.from("people").insert({name,kind:"staff",auth_user_id:session.user.id}).select().single();
   if(error) return toast("Error: "+error.message);
   ME=data; await bootApp();
